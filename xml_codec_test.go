@@ -496,6 +496,22 @@ func TestExtensionPreservesCustomAttributes(t *testing.T) {
 	assert.Contains(t, string(output), `<Node>value</Node>`)
 }
 
+func TestVASTRootElement(t *testing.T) {
+	for _, source := range []string{
+		`<vmap:VMAP xmlns:vmap="http://www.iab.net/videosuite/vmap" version="1.0"/>`,
+		`<vast version="4.3"/>`,
+	} {
+		v := VAST{Version: "4.2"}
+		err := xml.Unmarshal([]byte(source), &v)
+		require.ErrorContains(t, err, "VAST")
+		assert.Equal(t, "4.2", v.Version)
+	}
+
+	var v VAST
+	require.NoError(t, xml.Unmarshal([]byte(`<v:VAST xmlns:v="http://www.iab.com/VAST" version="4.3"/>`), &v))
+	assert.Equal(t, "4.3", v.Version)
+}
+
 func TestVASTPreservesRootAttributes(t *testing.T) {
 	const source = `<VAST xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="vast.xsd" version="4.3"></VAST>`
 	var vast VAST
