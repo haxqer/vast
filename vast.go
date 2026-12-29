@@ -30,8 +30,14 @@ type VAST struct {
 	// upon receiving a “no ad” response
 	Errors []CDATAString `xml:"Error,omitempty" json:",omitempty"`
 
+	// Mute is a non-standard extension of this package: the VAST specification
+	// defines only the version attribute on <VAST>, so documents that carry mute
+	// fail strict validation against the IAB schemas. It is unrelated to the
+	// standard "mute" tracking event.
 	Mute bool `xml:"mute,attr,omitempty" json:",omitempty"`
-	// MuteSet preserves an explicitly supplied false attribute.
+	// MuteSet distinguishes an explicitly supplied mute="false" from an omitted
+	// attribute. Like Mute, it is not part of the VAST specification, and it is
+	// never written to XML itself. XML unmarshalling sets it automatically.
 	MuteSet bool `xml:"-" json:",omitempty"`
 }
 
