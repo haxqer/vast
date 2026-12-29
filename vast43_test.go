@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"aqwari.net/xml/xmltree"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -28,20 +27,9 @@ import (
 // The authoritative element/attribute list is taken from the VAST 4.3 spec:
 // https://github.com/InteractiveAdvertisingBureau/VAST4.x/blob/main/4.3.md
 
-// assertXMLEquivalent parses both documents and asserts they are structurally
-// equal (ignoring element order, whitespace and namespace prefixes).
-func assertXMLEquivalent(t *testing.T, expected, actual []byte) {
-	t.Helper()
-	exp, err := xmltree.Parse(expected)
-	require.NoError(t, err)
-	act, err := xmltree.Parse(actual)
-	require.NoError(t, err)
-	assert.True(t, xmltree.Equal(act, exp), "XML documents are not structurally equivalent")
-}
-
 // assertRoundTrips marshals the parsed VAST back to XML and asserts the result
-// is equivalent to the source document, i.e. no element was dropped by the
-// struct model.
+// is equivalent to the source document, i.e. the struct model did not drop, add
+// or reorder anything.
 func assertRoundTrips(t *testing.T, v *VAST, source []byte) {
 	t.Helper()
 	out, err := xml.Marshal(v)

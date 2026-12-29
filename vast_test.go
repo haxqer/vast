@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"aqwari.net/xml/xmltree"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -999,18 +998,10 @@ func TestIABVASTSamples(t *testing.T) {
 	for _, sample := range samples {
 		t.Run(sample, func(t *testing.T) {
 			vast, xmlFile, _, err := loadFixture(sample)
-			assert.NoError(t, err)
-
-			expected, err := xmltree.Parse(xmlFile)
-			assert.NoError(t, err)
-
-			vastXML, err := xml.Marshal(vast)
-			assert.NoError(t, err)
-
-			actual, err := xmltree.Parse(vastXML)
-			assert.NoError(t, err)
-
-			assert.True(t, xmltree.Equal(actual, expected))
+			if !assert.NoError(t, err) {
+				return
+			}
+			assertRoundTrips(t, vast, xmlFile)
 		})
 	}
 }
@@ -1063,11 +1054,5 @@ func TestVAST43(t *testing.T) {
 	}
 
 	// Round-trip fidelity: re-marshalled XML must be equivalent to the source.
-	expected, err := xmltree.Parse(xmlFile)
-	assert.NoError(t, err)
-	vastXML, err := xml.Marshal(vast)
-	assert.NoError(t, err)
-	actual, err := xmltree.Parse(vastXML)
-	assert.NoError(t, err)
-	assert.True(t, xmltree.Equal(actual, expected))
+	assertRoundTrips(t, vast, xmlFile)
 }
