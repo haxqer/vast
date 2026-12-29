@@ -118,11 +118,14 @@ func (vast VAST) MarshalXML(enc *xml.Encoder, start xml.StartElement) error {
 
 func (vast *VAST) UnmarshalXML(dec *xml.Decoder, start xml.StartElement) error {
 	type plain VAST
-	var value plain
+	var value struct {
+		XMLName xml.Name `xml:"VAST"`
+		plain
+	}
 	if err := dec.DecodeElement(&value, &start); err != nil {
 		return err
 	}
-	*vast = VAST(value)
+	*vast = VAST(value.plain)
 	for _, attr := range start.Attr {
 		if attr.Name.Local == "version" || (attr.Name.Space == "" && attr.Name.Local == "xmlns") {
 			continue
