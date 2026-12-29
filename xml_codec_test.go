@@ -531,6 +531,78 @@ func TestVASTPreservesRootAttributes(t *testing.T) {
 	assert.Contains(t, text, "vast.xsd")
 }
 
+func TestVASTRootMuteRoundTrip(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		source  string
+		mute    bool
+		muteSet bool
+	}{
+		{name: "true", source: `<VAST version="4.3" mute="true"></VAST>`, mute: true, muteSet: true},
+		{name: "explicit false", source: `<VAST mute="false" version="4.3"></VAST>`, muteSet: true},
+		{name: "omitted", source: `<VAST version="4.3"></VAST>`},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var vast VAST
+			require.NoError(t, xml.Unmarshal([]byte(test.source), &vast))
+			assert.Equal(t, test.mute, vast.Mute)
+			assert.Equal(t, test.muteSet, vast.MuteSet)
+			assert.Empty(t, vast.Attributes)
+
+			output, err := xml.Marshal(vast)
+			require.NoError(t, err)
+			assert.Equal(t, test.source, string(output))
+		})
+	}
+
+	t.Run("edited after parsing", func(t *testing.T) {
+		var vast VAST
+		require.NoError(t, xml.Unmarshal([]byte(`<VAST version="4.3" mute="false"></VAST>`), &vast))
+		vast.Mute = true
+
+		output, err := xml.Marshal(vast)
+		require.NoError(t, err)
+		assert.Equal(t, `<VAST version="4.3" mute="true"></VAST>`, string(output))
+	})
+}
+
+func TestVASTPrefixedRootAttributesDoNotSetNamedFields(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		source string
+		mute   bool
+		want   string
+	}{
+		{
+			name:   "alongside unprefixed",
+			source: `<VAST version="4.3" mute="true" xmlns:x="urn:x" x:version="9" x:mute="false"></VAST>`,
+			mute:   true,
+			want:   `<VAST xmlns:x="urn:x" x:version="9" x:mute="false" version="4.3" mute="true"></VAST>`,
+		},
+		{
+			name:   "only prefixed mute",
+			source: `<VAST version="4.3" xmlns:x="urn:x" x:mute="true"></VAST>`,
+			want:   `<VAST xmlns:x="urn:x" x:mute="true" version="4.3"></VAST>`,
+		},
+		{
+			name:   "prefix named like a field",
+			source: `<VAST version="4.3" xmlns:mute="urn:x" mute:level="1"></VAST>`,
+			want:   `<VAST xmlns:mute="urn:x" mute:level="1" version="4.3"></VAST>`,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var vast VAST
+			require.NoError(t, xml.Unmarshal([]byte(test.source), &vast))
+			assert.Equal(t, "4.3", vast.Version)
+			assert.Equal(t, test.mute, vast.Mute)
+
+			output, err := xml.Marshal(vast)
+			require.NoError(t, err)
+			assert.Equal(t, test.want, string(output))
+		})
+	}
+}
+
 func TestExtensionPreservesNamespacePrefixes(t *testing.T) {
 	const source = `<Extension xmlns:vendor="urn:vendor" vendor:mode="strict"><vendor:Node>value</vendor:Node></Extension>`
 	var extension Extension

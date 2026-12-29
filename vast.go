@@ -17,7 +17,8 @@ type VAST struct {
 	// XML namespace. Most likely 'http://www.iab.com/VAST'
 	XMLNS string `xml:"xmlns,attr,omitempty" json:"xmlns,omitempty"`
 	// Attributes preserves additional root attributes, such as schema-location
-	// declarations. Version and the default xmlns continue to use named fields.
+	// declarations. Version, the default xmlns, and mute use named fields and
+	// are not duplicated here.
 	Attributes []xml.Attr `xml:"-" json:",omitempty"`
 	// One or more Ad elements. Advertisers and video content publishers may
 	// associate an <Ad> element with a line item video ad defined in contract
@@ -30,6 +31,8 @@ type VAST struct {
 	Errors []CDATAString `xml:"Error,omitempty" json:",omitempty"`
 
 	Mute bool `xml:"mute,attr,omitempty" json:",omitempty"`
+	// MuteSet preserves an explicitly supplied false attribute.
+	MuteSet bool `xml:"-" json:",omitempty"`
 }
 
 // Ad represent an <Ad> child tag in a VAST document

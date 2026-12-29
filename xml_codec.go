@@ -110,13 +110,32 @@ func appendPreservedAttributes(start *xml.StartElement, attributes []xml.Attr) {
 	}
 }
 
+// vastNamedAttributes lists the root attributes held by named VAST fields.
+var vastNamedAttributes = []string{"version", "xmlns", "mute"}
+
+// MarshalXML preserves an explicitly supplied mute="false" and any additional
+// root attributes.
 func (vast VAST) MarshalXML(enc *xml.Encoder, start xml.StartElement) error {
 	type plain VAST
 	appendPreservedAttributes(&start, vast.Attributes)
+	appendExplicitFalse(&start, "mute", vast.Mute, vast.MuteSet)
 	return enc.EncodeElement(plain(vast), start)
 }
 
 func (vast *VAST) UnmarshalXML(dec *xml.Decoder, start xml.StartElement) error {
+	// encoding/xml matches attribute fields by local name alone, so x:mute would
+	// overwrite Mute. Only unprefixed attributes may reach the named fields; all
+	// others are preserved.
+	var named, preserved []xml.Attr
+	for _, attr := range start.Attr {
+		if attr.Name.Space == "" && slices.Contains(vastNamedAttributes, attr.Name.Local) {
+			named = append(named, attr)
+		} else {
+			preserved = append(preserved, attr)
+		}
+	}
+	start.Attr = named
+
 	type plain VAST
 	var value struct {
 		XMLName xml.Name `xml:"VAST"`
@@ -126,12 +145,8 @@ func (vast *VAST) UnmarshalXML(dec *xml.Decoder, start xml.StartElement) error {
 		return err
 	}
 	*vast = VAST(value.plain)
-	for _, attr := range start.Attr {
-		if attr.Name.Local == "version" || (attr.Name.Space == "" && attr.Name.Local == "xmlns") {
-			continue
-		}
-		vast.Attributes = append(vast.Attributes, attr)
-	}
+	_, vast.MuteSet = xmlAttribute(start, "mute")
+	vast.Attributes = preserved
 	return nil
 }
 
