@@ -351,24 +351,24 @@ func TestCreateVastXML(t *testing.T) {
 		})
 	}
 }
+
 func loadFixture(path string) (*VAST, []byte, string, error) {
-	xmlFile, err := os.Open(path)
+	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, nil, "", err
 	}
-	defer xmlFile.Close()
-	b, _ := io.ReadAll(xmlFile)
 
 	var v VAST
-	err = xml.Unmarshal(b, &v)
+	if err := xml.Unmarshal(b, &v); err != nil {
+		return nil, nil, "", err
+	}
 
 	res, err := xml.MarshalIndent(v, "", "  ")
 	if err != nil {
 		return nil, nil, "", err
-
 	}
 
-	return &v, b, string(res), err
+	return &v, b, string(res), nil
 }
 
 func TestCreativeExtensions(t *testing.T) {
